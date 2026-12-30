@@ -173,8 +173,9 @@ function findTotal(L){
 /* body: rows with their prices; top: the same photo read for headings */
 function parseReceipt(body,top=''){
   const cut=t=>t.normalize('NFKC').replace(/(?<=[\u3400-\u9fff])[ \t]+(?=[\u3400-\u9fff])/g,'').split('\n').map(l=>l.trim()).filter(Boolean),B=cut(body),L=[...cut(top),...B],all=L.join('\n'),head=[...cut(top).slice(0,8),...B.slice(0,8)].join('\n');let merchant=null,category=null;
+  const chinese=L.filter(l=>/[\u3400-\u9fff]{2}/.test(l)).length>3; /* there, one odd Latin word is usually a misread heading */
   for(const[c,w]of[...SHOPS,...LAST]){const m=head.match(new RegExp('(?<![a-z])(?:'+w+')(?:\'?s)?(?![a-z])','i'));if(m){category=c;const k=m[0].toLowerCase();if(!GENERIC.test(m[0]))merchant=NAMES[k]||(m[0].length<4?m[0].toUpperCase():k.replace(/(^|[\s-])[a-z]/g,x=>x.toUpperCase()));break}}
-  if(!merchant){const l=L.slice(0,6).find(l=>(l.match(/[a-z]/gi)||[]).length>=4&&(l.match(/[a-z\s&']/gi)||[]).length/l.length>.75&&!/receipt|welcome|thank|invoice|tel\b|phone|www|vat|road|street|date|time/i.test(l));if(l)merchant=l.replace(/^[^a-z0-9]+|[^a-z0-9)]+$/gi,'')}
+  if(!merchant){const l=L.slice(0,6).find(l=>(l.match(/[a-z]/gi)||[]).length>=4&&(l.match(/[a-z\s&']/gi)||[]).length/l.length>.75&&!/(.)\1\1/i.test(l)&&(!chinese||/[a-z]{2,}\W+[a-z]{2,}/i.test(l))&&!/receipt|welcome|thank|invoice|tel\b|phone|www|vat|road|street|date|time/i.test(l));if(l)merchant=l.replace(/^[^a-z0-9]+|[^a-z0-9)]+$/gi,'')}
   if(!merchant||/^[\x00-\x7f]*$/.test(merchant)&&!category){const zs=[...cut(top).slice(0,9),...B.slice(0,9)].map(l=>l.replace(/^[^\u3400-\u9fff\w]+|[^\u3400-\u9fff\w)]+$/g,'')).filter(l=>/[\u3400-\u9fff]{3}/.test(l)&&/^[\u3400-\u9fff][\u3400-\u9fff\w\s()&'·-]{1,24}$/.test(l)&&!/歡迎|多謝|謝謝|電話|地址|收據|發票|單號|日期|時間|檯|枱|[街道路邨]\s?\d|\d\s?號|號舖|[街道路]$/.test(l)),z=zs.find(l=>/(餐廳|酒家|酒樓|冰室|咖啡|小廚|菜館|茶室|麵家|粥|餅店|超級市場|超市|便利店|藥房|藥行|診所|公司|店|行|屋)$/.test(l))||zs[0];if(z)merchant=z.trim()}
   if(!category){let b=0;for(const[c,w]of WORDS){const n=has(all,w);if(n>b){b=n;category=c}}}
   const cur=/HK\s?\$|HKD/i.test(all)?'HKD':/£/.test(all)?'GBP':/€/.test(all)?'EUR':null;
