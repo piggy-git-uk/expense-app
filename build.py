@@ -12,4 +12,5 @@ r('<title>Expense tracker</title>','''<title>支出紀錄</title>
 r("first=/^zh/i.test(navigator.language)?'zh':'en'","first='zh'")
 r('<div class="two" id="exp" hidden>','<div class="two"><button type="button" id="backup">備份 Backup</button><button type="button" id="restore">還原 Restore</button></div><input type="file" id="file" accept=".json,application/json" hidden>\n<div class="two" id="exp" hidden>')
 r('</dialog>\n<script>\n','</dialog>\n<script>\n'+open('src/local.js').read()+open('src/receipt.js').read()+'</script>\n<script>\n')
+r("currency:'GBP',budget:0","currency:'HKD',budget:0")
 open('docs/index.html','w').write(s)

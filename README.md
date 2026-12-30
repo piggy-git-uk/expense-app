@@ -9,4 +9,4 @@ Expenses are kept only in the browser on the phone that adds them. Nothing is se
 
 ## Receipt scanning
 
-A photo of a receipt is read on the phone by [Tesseract.js](https://github.com/naptha/tesseract.js) (Apache 2.0, in `docs/ocr/`), in English only. The photo is never uploaded or kept. `src/receipt.js` finds the total, date, shop and category in the text.
+A photo of a receipt is read on the phone by [Tesseract.js](https://github.com/naptha/tesseract.js) (Apache 2.0, in `docs/ocr/`), in Traditional Chinese and English. The photo is never uploaded or kept. `src/receipt.js` finds the total, date, shop and category in the text.

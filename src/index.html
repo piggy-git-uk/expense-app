@@ -262,7 +262,7 @@ async function claudeReader(){
     return sample.json(`The image is a photo of a shop receipt or bill, in any language. Read it and reply with only one JSON object:
 {"total": number or null, "currency": "ISO code" or null, "date": "YYYY-MM-DD" or null, "merchant": string or null, "category": string or null}
 total: the final amount paid, after discounts and including tax and tip; never the subtotal, cash tendered, change or savings.
-currency: only if the receipt shows it. Its symbol counts: £ is GBP.
+currency: only if the receipt shows it. Its symbol counts: £ is GBP. A plain $ on a Hong Kong receipt is HKD.
 date: the purchase date. Today is ${today()}. Read ambiguous dates day first unless the receipt is clearly American.
 merchant: the shop's short everyday name, as printed.
 category: the best match, copied exactly from ${JSON.stringify(set.categories)}.
