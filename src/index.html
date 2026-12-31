@@ -143,7 +143,7 @@ const WHO=['wife','hippo'];
 let first='';try{first=localStorage.getItem('lang')||''}catch{}
 if(!first)first=/^zh/i.test(navigator.language)?'zh':'en';
 const zh=()=>set.lang==='zh',T=(k,...a)=>{const v=TEXT[zh()?'zh':'en'][k];return typeof v==='function'?v(...a):v},plain=c=>zh()&&Object.hasOwn(CZ,c)?CZ[c]:c,cn=c=>set.labels&&Object.hasOwn(set.labels,c)?String(set.labels[c]):plain(c);
-let set={lang:first,currency:'GBP',budget:0,categories:BASE,cats:2},setReady=false;
+let set={lang:first,currency:'HKD',budget:0,categories:BASE,cats:2},setReady=false;
 if(window.localStore)window.localStore.defaults={currency:set.currency,budget:0,categories:BASE,cats:2};
 /* lists saved before Snack and Facial existed get them once; removing them afterwards sticks */
 const upgrade=v=>{if(v.cats>=2||!Array.isArray(v.categories))return v;const c=[...v.categories],add=['Snack','Facial'].filter(x=>!c.some(y=>[x,CZ[x]].some(z=>z.toLowerCase()===y.toLowerCase()))),i=c.indexOf('Other');c.splice(i<0?c.length:i,0,...add);return{...v,categories:c,cats:2}};
@@ -161,7 +161,7 @@ const why=e=>e?.code==='quota_exceeded'?T('full'):T('fail');
 function words(){document.documentElement.lang=zh()?'zh-Hant':'en';
   document.querySelectorAll('[data-t]').forEach(e=>e.textContent=T(e.dataset.t));document.querySelectorAll('[data-a]').forEach(e=>e.ariaLabel=T(e.dataset.a));document.querySelectorAll('[data-p]').forEach(e=>e.placeholder=e.ariaLabel=T(e.dataset.p));
   $('lang').textContent=zh()?'EN':'中文';$('lang').ariaLabel=zh()?'Switch to English':'切換至繁體中文';say(sk);
-  const dn=new Intl.DisplayNames(zh()?'zh-Hant':'en',{type:'currency'});$('cur').innerHTML=['GBP','EUR','USD','AUD','CAD','CHF','HKD','INR','JPY','NZD','PLN','SEK','SGD','TWD','ZAR'].map(c=>`<option value="${c}">${c} ${dn.of(c)}</option>`).join('');$('cur').value=set.currency;
+  const dn=new Intl.DisplayNames(zh()?'zh-Hant':'en',{type:'currency'});$('cur').innerHTML=['HKD','GBP','EUR','USD','AUD','CAD','CHF','INR','JPY','NZD','PLN','SEK','SGD','TWD','ZAR'].map(c=>`<option value="${c}">${c} ${dn.of(c)}</option>`).join('');$('cur').value=set.currency;
   try{localStorage.setItem('lang',set.lang)}catch{}}
 let shown='';
 function render(){

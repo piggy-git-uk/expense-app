@@ -324,7 +324,7 @@ const why=e=>e?.code==='quota_exceeded'?T('full'):T('fail');
 function words(){document.documentElement.lang=zh()?'zh-Hant':'en';
   document.querySelectorAll('[data-t]').forEach(e=>e.textContent=T(e.dataset.t));document.querySelectorAll('[data-a]').forEach(e=>e.ariaLabel=T(e.dataset.a));document.querySelectorAll('[data-p]').forEach(e=>e.placeholder=e.ariaLabel=T(e.dataset.p));
   $('lang').textContent=zh()?'EN':'中文';$('lang').ariaLabel=zh()?'Switch to English':'切換至繁體中文';say(sk);
-  const dn=new Intl.DisplayNames(zh()?'zh-Hant':'en',{type:'currency'});$('cur').innerHTML=['GBP','EUR','USD','AUD','CAD','CHF','HKD','INR','JPY','NZD','PLN','SEK','SGD','TWD','ZAR'].map(c=>`<option value="${c}">${c} ${dn.of(c)}</option>`).join('');$('cur').value=set.currency;
+  const dn=new Intl.DisplayNames(zh()?'zh-Hant':'en',{type:'currency'});$('cur').innerHTML=['HKD','GBP','EUR','USD','AUD','CAD','CHF','INR','JPY','NZD','PLN','SEK','SGD','TWD','ZAR'].map(c=>`<option value="${c}">${c} ${dn.of(c)}</option>`).join('');$('cur').value=set.currency;
   try{localStorage.setItem('lang',set.lang)}catch{}}
 let shown='';
 function render(){
