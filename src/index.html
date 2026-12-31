@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <title>Expense tracker</title>
-<meta name="claude:search" content="A phone-sized expense tracker. Add what you spend with an amount, category, note and date, then see the month's total, daily columns, category bars, budget left and recent months. A receipt photo can fill in the amount, shop, date and category. Entries can be searched, edited, deleted and exported as CSV. English and Traditional Chinese (繁體中文) interface, deep purple background with mint bars. Also called a spending log, budget app or money diary.">
+<meta name="claude:search" content="A phone-sized expense tracker. Add what you spend with an amount, category, note and date, then see the month's total, daily columns, category bars, budget left and recent months. A receipt photo can fill in the amount, shop, date and category. Entries can be searched, edited, deleted and exported as CSV. English and Traditional Chinese (繁體中文) interface, deep purple background with mint bars. Each entry records who spent it, Wife or Hippo, with a total for each. Also called a spending log, budget app or money diary.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;600;800&display=swap">
 <style>
@@ -74,6 +74,7 @@ fieldset{border:0;padding:0;margin:14px 0 0}legend{font-size:14px;font-weight:60
 <div id="days" role="img"></div><div id="ticks" aria-hidden="true"></div>
 <div id="budget" hidden><p id="btext"></p><div class="track" id="btrack"><i></i></div></div>
 <section id="catsec"><h2 data-t="where"></h2><div id="cats"></div></section>
+<section id="whosec" hidden><h2 data-t="who"></h2><div id="whos"></div></section>
 <h2 id="lh"></h2>
 <input id="search" type="search" data-p="search" autocomplete="off">
 <button id="clear" hidden></button>
@@ -89,6 +90,7 @@ fieldset{border:0;padding:0;margin:14px 0 0}legend{font-size:14px;font-weight:60
 <button type="button" id="pick" hidden><svg viewBox="0 0 24 24"><path d="M3 8h4l2-3h6l2 3h4v11H3z"/><circle cx="12" cy="13" r="3.5"/></svg><span data-t="scan"></span></button><p id="read" role="status" hidden></p>
 <label for="amt" id="amtl"></label><input id="amt" inputmode="decimal" autocomplete="off" placeholder="0.00">
 <fieldset><legend data-t="category"></legend><div class="chips" id="chips"></div></fieldset>
+<label for="who" data-t="who"></label><select id="who"></select>
 <label for="note" data-t="note"></label><input id="note" maxlength="200" autocomplete="off" list="notes"><datalist id="notes"></datalist>
 <label for="date" data-t="date"></label><input id="date" type="date">
 <p class="err" id="err" role="alert"></p>
@@ -120,7 +122,7 @@ none:'Nothing spent yet this month.',count:n=>n+(n>1?' expenses':' expense')+' t
 chart:x=>'Spending by day. '+(x?'Highest day '+x:'No spending'),over:(a,b)=>a+' over your '+b+' budget',left:(a,b,d)=>a+' left of '+b+(d?', about '+d+' a day':''),
 found:(n,a)=>n+' found, '+a,only:c=>'Showing '+c+' only. Show all',today:'Today',more:'Showing the newest 300. Narrow your search to see the rest.',nomatch:y=>`No matches since January ${y}. Go back to an earlier month to search further.`,first:m=>'Tap Add expense to log your first one for '+m+'.',
 full:'Storage is full.',fail:"Couldn't save.",kept:a=>a+' was not kept.',retry:'Try again',deleted:a=>'Deleted '+a+'.',undo:'Undo',delfail:"Couldn't delete.",saved:a=>'Saved '+a+'.',added:a=>'Added '+a+' today.',ok:'OK',
-eamt:'Enter an amount above zero, such as 12.50.',ebig:'That amount is too large.',ecat:'Choose a category.',edate:'Choose a date.',ebud:'Enter the budget as a number, such as 1500.',eset:"Couldn't save that setting. Try again.",elast:'Keep at least one category.',eexp:'The export was not saved.',remove:c=>'Remove '+c,csv:y=>'Export '+y+' as CSV',cols:'Date,Amount,Currency,Category,Note',
+eamt:'Enter an amount above zero, such as 12.50.',ebig:'That amount is too large.',ecat:'Choose a category.',edate:'Choose a date.',ebud:'Enter the budget as a number, such as 1500.',eset:"Couldn't save that setting. Try again.",elast:'Keep at least one category.',eexp:'The export was not saved.',remove:c=>'Remove '+c,csv:y=>'Export '+y+' as CSV',cols:'Date,Amount,Currency,Category,Note,Spent by',who:'Who spent it',wife:'Wife',hippo:'Hippo',nowho:'Not recorded',
 scan:'Scan receipt',reading:'Reading the receipt…',check:'Filled in from the receipt. Check it before saving.',part:"Some details couldn't be read. Fill in the rest.",noread:"Couldn't read that photo. Try again with the whole receipt flat and in good light, or type it in.",noallow:'Claude was not allowed to read the photo. Type the details in, or reopen the app to be asked again.',limit:'Claude is busy or your usage limit is reached. Try again later, or type it in.',othercur:(c,m)=>'The receipt is in '+c+', but the app uses '+m+'. Convert the amount before saving.'},
 zh:{settings:'設定',prev:'上個月',next:'下個月',close:'關閉',where:'支出分佈',expenses:'支出紀錄',search:'搜尋備註或類別',six:'最近六個月',add:'新增支出',edit:'編輯支出',amount:c=>'金額（'+c+'）',category:'類別',note:'備註（可不填）',date:'日期',save:'儲存',again:'今天再記一筆',del:'刪除',currency:'貨幣',budget:'每月預算（不設預算請留空）',categories:'類別',newcat:'新類別',addcat:'新增',
 loading:'正在載入支出紀錄…',stale:'暫時無法連線到你的紀錄，目前顯示的內容可能不是最新。',lost:'已中斷連線，請關閉並重新開啟。',signin:'請登入 Claude 後開啟，才能儲存支出。',setload:'設定仍在載入。',
@@ -128,10 +130,12 @@ none:'本月尚未有支出。',count:n=>'本月共 '+n+' 筆支出。',cmp:(d,a
 chart:x=>'每日支出。'+(x?'最高一天為 '+x:'沒有支出'),over:(a,b)=>'已超出 '+b+' 預算 '+a,left:(a,b,d)=>'預算 '+b+'，尚餘 '+a+(d?'，每天約 '+d:''),
 found:(n,a)=>'找到 '+n+' 筆，共 '+a,only:c=>'只顯示「'+c+'」，按此顯示全部',today:'今天',more:'只顯示最新 300 筆，請縮小搜尋範圍以查看其餘紀錄。',nomatch:y=>`${y} 年 1 月至今沒有符合的紀錄。如要搜尋更早的紀錄，請先切換到較早的月份。`,first:m=>'按「新增支出」記下'+m+'的第一筆支出。',
 full:'儲存空間已滿。',fail:'無法儲存。',kept:a=>a+' 未有儲存。',retry:'重試',deleted:a=>'已刪除 '+a+'。',undo:'復原',delfail:'無法刪除。',saved:a=>'已儲存 '+a+'。',added:a=>'今天已新增 '+a+'。',ok:'好',
-eamt:'請輸入大於零的金額，例如 12.50。',ebig:'金額過大。',ecat:'請選擇類別。',edate:'請選擇日期。',ebud:'請以數字輸入預算，例如 1500。',eset:'無法儲存設定，請重試。',elast:'請至少保留一個類別。',eexp:'未能匯出檔案。',remove:c=>'移除'+c,csv:y=>'匯出 '+y+' 年紀錄（CSV）',cols:'日期,金額,貨幣,類別,備註',
+eamt:'請輸入大於零的金額，例如 12.50。',ebig:'金額過大。',ecat:'請選擇類別。',edate:'請選擇日期。',ebud:'請以數字輸入預算，例如 1500。',eset:'無法儲存設定，請重試。',elast:'請至少保留一個類別。',eexp:'未能匯出檔案。',remove:c=>'移除'+c,csv:y=>'匯出 '+y+' 年紀錄（CSV）',cols:'日期,金額,貨幣,類別,備註,支出人',who:'支出人',wife:'太太',hippo:'河馬',nowho:'未有記錄',
 scan:'掃描收據',reading:'正在讀取收據…',check:'已按收據填寫，請核對後再儲存。',part:'部分資料未能讀取，請自行補上。',noread:'未能讀取相片。請將整張收據攤平，在光線充足的地方重拍，或自行輸入。',noallow:'Claude 未獲准讀取相片。請自行輸入，或重新開啟 app 再試。',limit:'Claude 正忙或已達用量上限，請稍後再試，或自行輸入。',othercur:(c,m)=>'收據貨幣是 '+c+'，但 app 使用 '+m+'。請先換算金額再儲存。'}};
 /* built-in categories are stored in English and only shown in Chinese */
 const CZ={Groceries:'日用雜貨','Eating out':'外出用餐',Transport:'交通',Home:'家居',Bills:'帳單',Shopping:'購物',Health:'醫療健康',Fun:'娛樂',Travel:'旅遊',Other:'其他'};
+/* who spent it is stored as a key and shown in the chosen language; the first is the default */
+const WHO=['wife','hippo'];
 let first='';try{first=localStorage.getItem('lang')||''}catch{}
 if(!first)first=/^zh/i.test(navigator.language)?'zh':'en';
 const zh=()=>set.lang==='zh',T=(k,...a)=>{const v=TEXT[zh()?'zh':'en'][k];return typeof v==='function'?v(...a):v},cn=c=>zh()&&Object.hasOwn(CZ,c)?CZ[c]:c;
@@ -170,30 +174,36 @@ function render(){
   if(cat&&!(cat in g))cat='';
   $('catsec').hidden=!cs.length;
   $('cats').innerHTML=cs.map(([c,v])=>`<button class="row" data-cat="${esc(c)}" aria-pressed="${c===cat}"><b>${esc(cn(c))}</b><span>${esc(money(v))}</span><div class="track"><i style="width:${v/cs[0][1]*100}%"></i></div></button>`).join('');
+  const ws=[...WHO,''].map(w=>[w,sum(mine.filter(r=>r.who===w))]).filter(x=>x[0]||x[1]),wm=Math.max(...ws.map(x=>x[1]),1);
+  $('whosec').hidden=!mine.some(r=>r.who);
+  $('whos').innerHTML=ws.map(([w,v])=>`<div class="row"><b>${esc(whoName(w)||T('nowho'))}</b><span>${esc(money(v))}</span><div class="track"><i style="width:${v/wm*100}%"></i></div></div>`).join('');
   list(mine);
   const ms=[5,4,3,2,1,0].map(i=>shift(ym,-i)).map(m=>[m,sum(inMonth(m))]),mm=Math.max(...ms.map(m=>m[1]),1);
   $('trend').hidden=ms.filter(m=>m[1]).length<2;
   $('months').innerHTML=ms.map(([m,v])=>`<button class="row" data-m="${m}"><b>${fmt(m,{month:'long',year:'numeric'})}</b><span>${esc(money(v))}</span><div class="track"><i style="width:${v/mm*100}%"></i></div></button>`).join('');
 }
 function list(mine=inMonth(ym)){
-  const s=q.trim().toLowerCase();let a=s?rows.filter(r=>(r.note+' '+r.category+' '+cn(r.category)).toLowerCase().includes(s)):mine;
+  const s=q.trim().toLowerCase();let a=s?rows.filter(r=>(r.note+' '+r.category+' '+cn(r.category)+' '+whoName(r.who)).toLowerCase().includes(s)):mine;
   if(cat)a=a.filter(r=>r.category===cat);
   a=[...a].sort((x,y)=>y.date.localeCompare(x.date)||(y.created||0)-(x.created||0));
   $('lh').textContent=s?T('found',a.length,money(sum(a))):T('expenses');
   $('clear').hidden=!cat;$('clear').textContent=T('only',cn(cat));
   let day='',h='';
   for(const r of a.slice(0,300)){if(r.date!==day){day=r.date;h+=`<h3><span>${day===today()?T('today'):fmt(day,{weekday:'short',day:'numeric',month:'short',...(s?{year:'numeric'}:{})})}</span><span>${esc(money(sum(a.filter(x=>x.date===day))))}</span></h3>`}
-    h+=`<button class="row" data-id="${esc(r.id)}"><b>${esc(r.note||cn(r.category))}</b><span>${esc(money(r.amount))}</span>${r.note?`<small>${esc(cn(r.category))}</small>`:''}</button>`}
+    h+=`<button class="row" data-id="${esc(r.id)}"><b>${esc(r.note||cn(r.category))}</b><span>${esc(money(r.amount))}</span>${r.note||r.who?`<small>${esc([r.note&&cn(r.category),whoName(r.who)].filter(Boolean).join(zh()?'，':', '))}</small>`:''}</button>`}
   if(a.length>300)h+=`<p class="empty">${T('more')}</p>`;
   $('list').innerHTML=h||(loaded?`<p class="empty">${s?T('nomatch',from):T('first',fmt(ym,{month:'long'}))}</p>`:'');
 }
 function chips(sel){const c=[...set.categories];if(sel&&!c.includes(sel))c.push(sel);$('chips').innerHTML=c.map((x,i)=>`<label><input type="radio" name="cat" id="cat${i}" value="${esc(x)}"${x===sel?' checked':''}><span>${esc(cn(x))}</span></label>`).join('')}
+const whoName=w=>WHO.includes(w)?T(w):'';
+/* an expense from before this was recorded stays 'not recorded' until someone chooses */
+function whoList(v){$('who').innerHTML=(v?'':`<option value="">${esc(T('nowho'))}</option>`)+WHO.map(w=>`<option value="${w}">${esc(T(w))}</option>`).join('');$('who').value=v}
 const picked=()=>$('chips').querySelector(':checked')?.value||'';
 function open(r,draft){
   editing=r?.id||null;const v=draft||r||{};dateTouched=draft?!!draft.touched:!!r;
   $('st').textContent=T(editing?'edit':'add');$('extra').hidden=!editing;stopScan();$('pick').hidden=!reader||!!editing;$('err').textContent='';
   $('amtl').textContent=T('amount',set.currency);$('amt').value=draft?draft.amt:r?(r.amount/100).toFixed(2):'';$('note').value=v.note||'';$('date').value=v.date||today();
-  chips(v.category||'');
+  chips(v.category||'');whoList(draft?draft.who||'':r?r.who:WHO[0]);
   $('notes').innerHTML=[...new Set(rows.map(x=>x.note).filter(Boolean))].slice(-40).map(x=>`<option value="${esc(x)}">`).join('');
   if(!$('sheet').open)$('sheet').showModal();if(!r&&!draft)$('amt').focus();
 }
@@ -204,7 +214,7 @@ $('form').onsubmit=e=>{e.preventDefault();
   const amount=parse($('amt').value),category=picked(),date=dateTouched?$('date').value:today();
   const bad=!(amount>0)?[T('eamt'),'amt']:amount>1e11?[T('ebig'),'amt']:!category?[T('ecat'),'cat0']:!/^\d{4}-\d\d-\d\d$/.test(date)?[T('edate'),'date']:0;
   if(bad){$('err').textContent=bad[0];$(bad[1])?.focus();return}
-  const old=rows.find(r=>r.id===editing),r={id:editing||col.doc().id,amount,category,note:$('note').value.trim(),date,created:old?.created||Date.now()};
+  const old=rows.find(r=>r.id===editing),r={id:editing||col.doc().id,amount,category,note:$('note').value.trim(),who:$('who').value,date,created:old?.created||Date.now()};
   $('sheet').close();q=$('search').value='';cat='';go(date.slice(0,7));put(r,T('saved',money(amount)))};
 $('date').oninput=()=>dateTouched=true;
 $('dup').onclick=()=>{const r=rows.find(x=>x.id===editing);if(!r)return;const now=today();$('sheet').close();go(now.slice(0,7));put({...r,id:col.doc().id,date:now,created:Date.now()},T('added',money(r.amount)))};
@@ -223,7 +233,7 @@ function subscribe(){
   if(!col)return;stop?.();clearTimeout(timer);
   timer=setTimeout(()=>say('stale'),10000);
   stop=col.where('date','>=',from+'-01-01').onSnapshot(s=>{
-    rows=s.docs.map(d=>{const v=d.data();return{...v,id:d.id,amount:+v.amount||0,date:String(v.date),category:String(v.category||'Other'),note:String(v.note||'')}});
+    rows=s.docs.map(d=>{const v=d.data();return{...v,id:d.id,amount:+v.amount||0,date:String(v.date),category:String(v.category||'Other'),note:String(v.note||''),who:WHO.includes(v.who)?v.who:''}});
     if(!s.metadata.fromCache){loaded=true;clearTimeout(timer);say('')}
     render()},()=>{clearTimeout(timer);$('add').disabled=$('snap').disabled=true;say('lost')});
 }
@@ -281,10 +291,10 @@ $('bud').onchange=e=>{const t=e.target.value.trim(),v=t?parse(t):0;$('berr').tex
 $('catform').onsubmit=e=>{e.preventDefault();const v=$('newcat').value.trim();if(!v)return;if(!set.categories.some(c=>[c,cn(c),CZ[c]||c].some(x=>x.toLowerCase()===v.toLowerCase())))saveSet({categories:[...set.categories,v]});$('newcat').value='';catlist()};
 $('catlist').onclick=e=>{const b=e.target.closest('[data-rm]');if(!b)return;if(set.categories.length<2){$('berr').textContent=T('elast');return}saveSet({categories:set.categories.filter(c=>c!==b.dataset.rm)});catlist()};
 $('csv').onclick=async()=>{const y=ym.slice(0,4),c=s=>'"'+String(s).replace(/^[=+\-@]/,"'$&").replace(/"/g,'""')+'"';
-  const t='\ufeff'+T('cols')+'\r\n'+rows.filter(r=>r.date.startsWith(y)).sort((a,b)=>a.date.localeCompare(b.date)).map(r=>[r.date,(r.amount/100).toFixed(2),set.currency,c(cn(r.category)),c(r.note)].join()).join('\r\n');
+  const t='\ufeff'+T('cols')+'\r\n'+rows.filter(r=>r.date.startsWith(y)).sort((a,b)=>a.date.localeCompare(b.date)).map(r=>[r.date,(r.amount/100).toFixed(2),set.currency,c(cn(r.category)),c(r.note),c(whoName(r.who))].join()).join('\r\n');
   try{await downloads.save({filename:'expenses-'+y+'.csv',data:t})}catch{$('berr').textContent=T('eexp')}};
 /* a new version of the page must not lose a half-typed expense */
-const snap=()=>({ym,sheet:$('sheet').open?{id:editing,amt:$('amt').value,note:$('note').value,category:picked(),date:$('date').value,touched:dateTouched}:null});
+const snap=()=>({ym,sheet:$('sheet').open?{id:editing,amt:$('amt').value,note:$('note').value,who:$('who').value,category:picked(),date:$('date').value,touched:dateTouched}:null});
 let held=null;
 window.claude?.hot?.snapshot?.(snap);
 const restore=d=>{if(d?.ym)go(d.ym);if(d?.sheet){held=d.sheet;resume()}};
