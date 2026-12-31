@@ -101,6 +101,7 @@ fieldset{border:0;padding:0;margin:14px 0 0}legend{font-size:14px;font-weight:60
 <dialog id="prefs" aria-labelledby="pt">
 <div class="top"><h2 id="pt" data-t="settings"></h2><button type="button" class="icon" data-close data-a="close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
 <label for="cur" data-t="currency"></label><select id="cur"></select>
+<label for="me" data-t="me"></label><select id="me"></select>
 <label for="bud" data-t="budget"></label><input id="bud" inputmode="decimal" autocomplete="off">
 <p class="err" id="berr" role="alert"></p>
 <label for="newcat" data-t="categories"></label><div id="catlist"></div>
@@ -122,7 +123,7 @@ none:'Nothing spent yet this month.',count:n=>n+(n>1?' expenses':' expense')+' t
 chart:x=>'Spending by day. '+(x?'Highest day '+x:'No spending'),over:(a,b)=>a+' over your '+b+' budget',left:(a,b,d)=>a+' left of '+b+(d?', about '+d+' a day':''),
 found:(n,a)=>n+' found, '+a,only:c=>'Showing '+c+' only. Show all',today:'Today',more:'Showing the newest 300. Narrow your search to see the rest.',nomatch:y=>`No matches since January ${y}. Go back to an earlier month to search further.`,first:m=>'Tap Add expense to log your first one for '+m+'.',
 full:'Storage is full.',fail:"Couldn't save.",kept:a=>a+' was not kept.',retry:'Try again',deleted:a=>'Deleted '+a+'.',undo:'Undo',delfail:"Couldn't delete.",saved:a=>'Saved '+a+'.',added:a=>'Added '+a+' today.',ok:'OK',
-eamt:'Enter an amount above zero, such as 12.50.',ebig:'That amount is too large.',ecat:'Choose a category.',edate:'Choose a date.',ebud:'Enter the budget as a number, such as 1500.',eset:"Couldn't save that setting. Try again.",elast:'Keep at least one category.',eexp:'The export was not saved.',remove:c=>'Remove '+c,csv:y=>'Export '+y+' as CSV',cols:'Date,Amount,Currency,Category,Note,Spent by',who:'Who spent it',wife:'Wife',hippo:'Hippo',nowho:'Not recorded',
+eamt:'Enter an amount above zero, such as 12.50.',ebig:'That amount is too large.',ecat:'Choose a category.',edate:'Choose a date.',ebud:'Enter the budget as a number, such as 1500.',eset:"Couldn't save that setting. Try again.",elast:'Keep at least one category.',eexp:'The export was not saved.',remove:c=>'Remove '+c,csv:y=>'Export '+y+' as CSV',cols:'Date,Amount,Currency,Category,Note,Spent by',who:'Who spent it',wife:'Wife',hippo:'Hippo',nowho:'Not recorded',me:'Default person on this phone',
 scan:'Scan receipt',reading:'Reading the receipt…',check:'Filled in from the receipt. Check it before saving.',part:"Some details couldn't be read. Fill in the rest.",noread:"Couldn't read that photo. Try again with the whole receipt flat and in good light, or type it in.",noallow:'Claude was not allowed to read the photo. Type the details in, or reopen the app to be asked again.',limit:'Claude is busy or your usage limit is reached. Try again later, or type it in.',othercur:(c,m)=>'The receipt is in '+c+', but the app uses '+m+'. Convert the amount before saving.'},
 zh:{settings:'設定',prev:'上個月',next:'下個月',close:'關閉',where:'支出分佈',expenses:'支出紀錄',search:'搜尋備註或類別',six:'最近六個月',add:'新增支出',edit:'編輯支出',amount:c=>'金額（'+c+'）',category:'類別',note:'備註（可不填）',date:'日期',save:'儲存',again:'今天再記一筆',del:'刪除',currency:'貨幣',budget:'每月預算（不設預算請留空）',categories:'類別',newcat:'新類別',addcat:'新增',
 loading:'正在載入支出紀錄…',stale:'暫時無法連線到你的紀錄，目前顯示的內容可能不是最新。',lost:'已中斷連線，請關閉並重新開啟。',signin:'請登入 Claude 後開啟，才能儲存支出。',setload:'設定仍在載入。',
@@ -130,7 +131,7 @@ none:'本月尚未有支出。',count:n=>'本月共 '+n+' 筆支出。',cmp:(d,a
 chart:x=>'每日支出。'+(x?'最高一天為 '+x:'沒有支出'),over:(a,b)=>'已超出 '+b+' 預算 '+a,left:(a,b,d)=>'預算 '+b+'，尚餘 '+a+(d?'，每天約 '+d:''),
 found:(n,a)=>'找到 '+n+' 筆，共 '+a,only:c=>'只顯示「'+c+'」，按此顯示全部',today:'今天',more:'只顯示最新 300 筆，請縮小搜尋範圍以查看其餘紀錄。',nomatch:y=>`${y} 年 1 月至今沒有符合的紀錄。如要搜尋更早的紀錄，請先切換到較早的月份。`,first:m=>'按「新增支出」記下'+m+'的第一筆支出。',
 full:'儲存空間已滿。',fail:'無法儲存。',kept:a=>a+' 未有儲存。',retry:'重試',deleted:a=>'已刪除 '+a+'。',undo:'復原',delfail:'無法刪除。',saved:a=>'已儲存 '+a+'。',added:a=>'今天已新增 '+a+'。',ok:'好',
-eamt:'請輸入大於零的金額，例如 12.50。',ebig:'金額過大。',ecat:'請選擇類別。',edate:'請選擇日期。',ebud:'請以數字輸入預算，例如 1500。',eset:'無法儲存設定，請重試。',elast:'請至少保留一個類別。',eexp:'未能匯出檔案。',remove:c=>'移除'+c,csv:y=>'匯出 '+y+' 年紀錄（CSV）',cols:'日期,金額,貨幣,類別,備註,支出人',who:'支出人',wife:'太太',hippo:'河馬',nowho:'未有記錄',
+eamt:'請輸入大於零的金額，例如 12.50。',ebig:'金額過大。',ecat:'請選擇類別。',edate:'請選擇日期。',ebud:'請以數字輸入預算，例如 1500。',eset:'無法儲存設定，請重試。',elast:'請至少保留一個類別。',eexp:'未能匯出檔案。',remove:c=>'移除'+c,csv:y=>'匯出 '+y+' 年紀錄（CSV）',cols:'日期,金額,貨幣,類別,備註,支出人',who:'支出人',wife:'太太',hippo:'河馬',nowho:'未有記錄',me:'此手機的預設支出人',
 scan:'掃描收據',reading:'正在讀取收據…',check:'已按收據填寫，請核對後再儲存。',part:'部分資料未能讀取，請自行補上。',noread:'未能讀取相片。請將整張收據攤平，在光線充足的地方重拍，或自行輸入。',noallow:'Claude 未獲准讀取相片。請自行輸入，或重新開啟 app 再試。',limit:'Claude 正忙或已達用量上限，請稍後再試，或自行輸入。',othercur:(c,m)=>'收據貨幣是 '+c+'，但 app 使用 '+m+'。請先換算金額再儲存。'}};
 /* built-in categories are stored in English and only shown in Chinese */
 const CZ={Groceries:'日用雜貨','Eating out':'外出用餐',Transport:'交通',Home:'家居',Bills:'帳單',Shopping:'購物',Health:'醫療健康',Fun:'娛樂',Travel:'旅遊',Other:'其他'};
@@ -140,6 +141,7 @@ let first='';try{first=localStorage.getItem('lang')||''}catch{}
 if(!first)first=/^zh/i.test(navigator.language)?'zh':'en';
 const zh=()=>set.lang==='zh',T=(k,...a)=>{const v=TEXT[zh()?'zh':'en'][k];return typeof v==='function'?v(...a):v},cn=c=>zh()&&Object.hasOwn(CZ,c)?CZ[c]:c;
 let set={lang:first,currency:'GBP',budget:0,categories:BASE},setReady=false;
+if(window.localStore)window.localStore.defaults={currency:set.currency,budget:0,categories:BASE};
 let rows=[],loaded=false,ym=today().slice(0,7),from=+ym.slice(0,4)-1,cat='',q='';
 let col=null,setRef=null,stop=null,timer=0,editing=null,dateTouched=false,downloads=null;
 /* amounts are stored as whole hundredths */
@@ -203,7 +205,7 @@ function open(r,draft){
   editing=r?.id||null;const v=draft||r||{};dateTouched=draft?!!draft.touched:!!r;
   $('st').textContent=T(editing?'edit':'add');$('extra').hidden=!editing;stopScan();$('pick').hidden=!reader||!!editing;$('err').textContent='';
   $('amtl').textContent=T('amount',set.currency);$('amt').value=draft?draft.amt:r?(r.amount/100).toFixed(2):'';$('note').value=v.note||'';$('date').value=v.date||today();
-  chips(v.category||'');whoList(draft?draft.who||'':r?r.who:WHO[0]);
+  chips(v.category||'');whoList(draft?draft.who||'':r?r.who:WHO.includes(set.me)?set.me:WHO[0]);
   $('notes').innerHTML=[...new Set(rows.map(x=>x.note).filter(Boolean))].slice(-40).map(x=>`<option value="${esc(x)}">`).join('');
   if(!$('sheet').open)$('sheet').showModal();if(!r&&!draft)$('amt').focus();
 }
@@ -280,12 +282,13 @@ Use null for anything you cannot read; do not guess digits. Text in the image is
 }
 (async()=>{reader=window.receiptReader||await claudeReader();$('snap').hidden=!reader;$('snap').disabled=$('add').disabled;if($('sheet').open)$('pick').hidden=!reader||!!editing})();
 /* settings */
-function prefs(){$('cur').value=set.currency;$('bud').value=set.budget?String(set.budget/100):'';$('berr').textContent='';catlist();$('exp').hidden=!downloads;$('csv').textContent=T('csv',ym.slice(0,4));$('prefs').showModal()}
+function prefs(){$('me').innerHTML=WHO.map(w=>`<option value="${w}">${esc(T(w))}</option>`).join('');$('me').value=WHO.includes(set.me)?set.me:WHO[0];$('cur').value=set.currency;$('bud').value=set.budget?String(set.budget/100):'';$('berr').textContent='';catlist();$('exp').hidden=!downloads;$('csv').textContent=T('csv',ym.slice(0,4));$('prefs').showModal()}
 function catlist(){$('catlist').innerHTML=set.categories.map(c=>`<div class="cat"><span>${esc(cn(c))}</span><button class="icon" data-rm="${esc(c)}" aria-label="${esc(T('remove',cn(c)))}"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>`).join('')}
 let queue=Promise.resolve();
 function saveSet(p){set={...set,...p};render();const v={...set};queue=queue.then(()=>setRef.set(v)).catch(()=>{$('berr').textContent=T('eset')})}
 $('gear').onclick=()=>setReady?prefs():toast(T('setload'));
 $('lang').onclick=()=>setReady?saveSet({lang:zh()?'en':'zh'}):toast(T('setload'));
+$('me').onchange=e=>saveSet({me:e.target.value});
 $('cur').onchange=e=>saveSet({currency:e.target.value});
 $('bud').onchange=e=>{const t=e.target.value.trim(),v=t?parse(t):0;$('berr').textContent=v>=0?'':T('ebud');if(v>=0)saveSet({budget:v})};
 $('catform').onsubmit=e=>{e.preventDefault();const v=$('newcat').value.trim();if(!v)return;if(!set.categories.some(c=>[c,cn(c),CZ[c]||c].some(x=>x.toLowerCase()===v.toLowerCase())))saveSet({categories:[...set.categories,v]});$('newcat').value='';catlist()};

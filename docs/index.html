@@ -71,6 +71,7 @@ fieldset{border:0;padding:0;margin:14px 0 0}legend{font-size:14px;font-weight:60
 </header>
 <main>
 <p id="status" class="soft" role="status"></p>
+<p id="syncline" class="soft" role="status" hidden></p>
 <p id="total"></p><p id="compare" class="soft"></p>
 <div id="days" role="img"></div><div id="ticks" aria-hidden="true"></div>
 <div id="budget" hidden><p id="btext"></p><div class="track" id="btrack"><i></i></div></div>
@@ -102,10 +103,12 @@ fieldset{border:0;padding:0;margin:14px 0 0}legend{font-size:14px;font-weight:60
 <dialog id="prefs" aria-labelledby="pt">
 <div class="top"><h2 id="pt" data-t="settings"></h2><button type="button" class="icon" data-close data-a="close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
 <label for="cur" data-t="currency"></label><select id="cur"></select>
+<label for="me" data-t="me"></label><select id="me"></select>
 <label for="bud" data-t="budget"></label><input id="bud" inputmode="decimal" autocomplete="off">
 <p class="err" id="berr" role="alert"></p>
 <label for="newcat" data-t="categories"></label><div id="catlist"></div>
 <form class="add" id="catform"><input id="newcat" maxlength="30" data-p="newcat" autocomplete="off"><button data-t="addcat"></button></form>
+<h2 id="sh"></h2><form id="sjoin"><p id="sintro" class="soft"></p><div class="add"><input id="scode" autocomplete="off" autocapitalize="off" spellcheck="false"><button id="sgo"></button></div></form><div class="two" id="son" hidden><button type="button" id="sinv"></button><button type="button" id="soff"></button></div><p class="err" id="smsg" role="status"></p>
 <div class="two"><button type="button" id="backup">備份 Backup</button><button type="button" id="restore">還原 Restore</button></div><input type="file" id="file" accept=".json,application/json" hidden>
 <div class="two" id="exp" hidden><button type="button" id="csv"></button></div>
 </dialog>
@@ -118,7 +121,9 @@ const store=d=>{try{localStorage.setItem(KEY,JSON.stringify(d))}catch{throw{code
 const fire=()=>subs.forEach(f=>f());
 const snap=(d,k)=>({id:k.split('/').pop(),exists:k in d,data:()=>d[k],metadata:{fromCache:false}});
 const on=(get,cb,err)=>{const f=()=>{let v;try{v=get(load())}catch(e){err?.(e);return}cb(v)};subs.add(f);setTimeout(f);return()=>subs.delete(f)};
-const doc=k=>({id:k.split('/').pop(),async set(v){const d=load();d[k]=v;store(d)},async delete(){const d=load();delete d[k];store(d)},onSnapshot:(cb,err)=>on(d=>snap(d,k),cb,err)});
+/* every change is stamped, always later than the version it replaces, so phones agree on the newest */
+const localStore=window.localStore={load,store,changed(){}};
+const doc=k=>({id:k.split('/').pop(),async set(v){const d=load(),b=d[k];d[k]={...v,updated:Math.max(Date.now(),(b?.updated||v.updated||0)+1)};store(d);localStore.changed(k,b,d[k])},async delete(){const d=load(),b=d[k];delete d[k];store(d);localStore.changed(k,b,null)},onSnapshot:(cb,err)=>on(d=>snap(d,k),cb,err)});
 const collection=k=>({doc:i=>doc(k+'/'+(i||Date.now().toString(36)+Math.random().toString(36).slice(2,8))),
   where:(f,o,v)=>({onSnapshot:(cb,err)=>on(d=>({docs:Object.keys(d).filter(x=>x.startsWith(k+'/')&&d[x][f]>=v).map(x=>snap(d,x)),metadata:{fromCache:false}}),cb,err)})});
 addEventListener('storage',e=>{if(e.key===KEY)fire()});
@@ -134,7 +139,7 @@ document.getElementById('file').onchange=async e=>{const f=e.target.files[0];e.t
   try{const b=JSON.parse(await f.text()),ok={};if(b.app!=='expenses')throw 0;
     for(const[k,v]of Object.entries(b.data)){if(k==='data/users/me/settings'&&Array.isArray(v.categories)&&v.categories.length)ok[k]=v;else if(k.startsWith('data/users/me/lists/expenses/')&&Number.isFinite(v.amount)&&/^\d{4}-\d\d-\d\d$/.test(v.date))ok[k]=v}
     const n=Object.keys(ok).filter(k=>k.includes('/expenses/')).length;
-    if(confirm(`還原 ${n} 筆紀錄？現有紀錄會保留。\nRestore ${n} expenses? Existing ones are kept.`))store({...load(),...ok})
+    if(confirm(`還原 ${n} 筆紀錄？現有紀錄會保留。\nRestore ${n} expenses? Existing ones are kept.`)){const d=load();for(const[k,v]of Object.entries(ok))if(!(k in d)){const x=d[k]={...v,updated:Date.now()};store(d);localStore.changed(k,null,x)}}
   }catch{alert('無法讀取此備份檔。\nThis backup file could not be read.')}};
 navigator.storage?.persist?.().catch(()=>{});
 if('serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
@@ -198,6 +203,73 @@ window.receiptReader=async(canvas,signal,progress)=>{
     half=0;const top=await pass('3');half=50;const body=await pass('6');return parseReceipt(body,top)
   }finally{w?.terminate()}};
 }
+/* Sharing between phones, through a Google Sheet the family owns. The phone's own copy always
+   works offline; changes wait in "dirty" until they are sent, and the newest edit wins. */
+{
+const SKEY='expenses-sync',P='data/users/me/lists/expenses/',SET='data/users/me/settings',S=window.localStore,$=i=>document.getElementById(i);
+const W={en:{h:'Share between phones',intro:'Paste the Google web app address, or the invite code from the other phone.',go:'Connect',inv:'Copy invite code',off:'Stop sharing',copied:'Copied. Send it privately: anyone with it can see and change your expenses.',bad:'That is not a web app address ending in /exec, or an invite code.',key:'This list is already shared. Use the invite code from the other phone.',reach:"Couldn't reach the Google Sheet. Check the internet, and that the web app's access is set to Anyone.",cur:(n,a,b)=>`This phone has ${n} expenses in ${a}, but the shared list uses ${b}. They will be added without converting the amounts. Continue?`,busy:'Connecting…',ok:t=>'Shared. Updated '+t,wait:n=>`Not sent yet: ${n}. Will try again when online.`,fail:"Shared, but couldn't update just now.",stop:'Stop sharing on this phone? Its expenses stay here.',lost:'This phone no longer has access. Ask for a new invite code.'},
+zh:{h:'與其他手機共用',intro:'貼上 Google 網頁應用程式網址，或另一部手機的邀請碼。',go:'連接',inv:'複製邀請碼',off:'停止共用',copied:'已複製。請私下傳送：任何人取得此碼都能查看和更改你們的支出。',bad:'這不是以 /exec 結尾的網址，也不是邀請碼。',key:'此紀錄已在共用，請使用另一部手機的邀請碼。',reach:'未能連接 Google 試算表。請檢查網絡，並確認網頁應用程式的存取權為「所有人」。',cur:(n,a,b)=>`此手機有 ${n} 筆 ${a} 支出，但共用紀錄使用 ${b}。金額會直接加入，不會換算。要繼續嗎？`,busy:'正在連接…',ok:t=>'共用中，'+t+' 已更新',wait:n=>`尚有 ${n} 項未傳送，連線後會再試。`,fail:'共用中，但暫時未能更新。',stop:'在此手機停止共用？此手機的紀錄會保留。',lost:'此手機已失去存取權，請索取新的邀請碼。'}};
+const w=(k,...a)=>{const v=W[document.documentElement.lang==='en'?'en':'zh'][k];return typeof v==='function'?v(...a):v};
+let mem=null;try{mem=JSON.parse(localStorage.getItem(SKEY))}catch{}
+const keep=()=>localStorage.setItem(SKEY,JSON.stringify(mem));
+let state='',last=0,busy=false,again=false,timer=0;
+const pathOf=id=>id==='settings'?SET:P+id,idOf=k=>k===SET?'settings':k.startsWith(P)?k.slice(P.length):null;
+const shared=({currency,budget,categories})=>({currency,budget,categories});
+const good=d=>d.id==='settings'?/^[A-Z]{3}$/.test(d.currency)&&Array.isArray(d.categories)&&d.categories.length&&d.categories.every(c=>typeof c==='string')&&d.budget>=0:Number.isFinite(d.amount)&&d.amount>0&&/^\d{4}-\d\d-\d\d$/.test(d.date);
+/* local.js calls this for every change made on this phone */
+S.changed=(k,before,after)=>{const id=idOf(k);if(!id)return;
+  if(id==='settings'&&before&&JSON.stringify(shared(before))===JSON.stringify(shared(after)))return;
+  if(!mem)return;mem.dirty[id]=after?after.updated:Math.max(Date.now(),(before?.updated||0)+1);if(!after)mem.gone[id]=mem.dirty[id];else delete mem.gone[id];
+  keep();clearTimeout(timer);timer=setTimeout(sync,700);paint()};
+async function call(m,body){
+  const c=new AbortController(),t=setTimeout(()=>c.abort(),30000);
+  try{const r=await fetch(m.url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({key:m.key,...body}),signal:c.signal,credentials:'omit'}),j=await r.json();if(j.error)throw{code:j.error};if(!j.ok||!Array.isArray(j.changes))throw{code:'reach'};return j}finally{clearTimeout(t)}}
+function apply(list){
+  const d=S.load();let n=0;
+  for(const x of list){if(!x||typeof x.id!=='string'||!/^[\w-]{1,60}$/.test(x.id))continue;if(mem.dirty[x.id]>=x.updated)continue;
+    const k=pathOf(x.id);if(!x.deleted&&!good(x))continue;
+    if(x.deleted){if(k in d){delete d[k];n++}}
+    else if(d[k]?.updated!==x.updated){const{id,...v}=x;d[k]=id==='settings'?{...d[k],...shared(v),updated:v.updated}:v;n++}
+    delete mem.dirty[x.id];delete mem.gone[x.id]}
+  if(n)S.store(d)}
+const cur=d=>d[SET]?.currency||'HKD';
+function outgoing(){const d=S.load();return Object.entries(mem.dirty).slice(0,200).map(([id,updated])=>{const v=d[pathOf(id)];
+  if(!v)return{id,updated,deleted:true};return id==='settings'?{id,...shared(v),updated}:{...v,id,updated,currency:cur(d)}})}
+async function sync(){
+  if(!mem||busy){again=busy;return}busy=true;
+  try{do{again=false;const me=mem,out=outgoing(),j=await call(me,{since:me.rev,changes:out});if(mem!==me)return;
+      /* an item changed again while this was on its way stays waiting */
+      for(const o of out)if(mem.dirty[o.id]===o.updated){delete mem.dirty[o.id];delete mem.gone[o.id]}
+      apply(j.changes);mem.rev=j.rev;keep();if(Object.keys(mem.dirty).length)again=true;
+    }while(again);state='ok';last=Date.now()}
+  catch(e){state=e?.code==='key'?'lost':'fail'}finally{busy=false;paint()}}
+function paint(){
+  const n=mem?Object.keys(mem.dirty).length:0,clock=new Date(last).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});
+  const t=!mem?'':state==='lost'?w('lost'):state==='fail'?(n?w('wait',n):w('fail')):last?w('ok',clock):w('busy');
+  $('syncline').textContent=t;$('syncline').hidden=!mem;$('sh').textContent=w('h');$('sintro').textContent=w('intro');$('sgo').textContent=w('go');$('sinv').textContent=w('inv');$('soff').textContent=w('off');$('scode').ariaLabel=w('h');
+  $('sjoin').hidden=!!mem;$('son').hidden=!mem}
+const say=t=>$('smsg').textContent=t;
+$('sjoin').onsubmit=async e=>{e.preventDefault();
+  const v=$('scode').value.replace(/\s/g,''),URLOK=/^https:\/\/script\.google\.com\/(a\/)?(macros\/)?[\w.\/-]+\/exec$/;let m=null,claim=false;
+  if(v.startsWith('EXP1.')){try{const[u,k]=JSON.parse(atob(v.slice(5).replace(/-/g,'+').replace(/_/g,'/')));m={url:u,key:k}}catch{}}
+  else if(URLOK.test(v)){claim=true;m={url:v,key:btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(32)))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=/g,'')}}
+  if(!m||!URLOK.test(m.url)){say(w('bad'));return}
+  say(w('busy'));$('sgo').disabled=true;
+  try{const j=await call(m,{since:0,changes:[],claim}),d=S.load(),mine=Object.keys(d).filter(k=>k.startsWith(P)),theirs=j.changes.find(x=>x.id==='settings'&&good(x))?.currency||(j.changes.length?'HKD':cur(d));
+    if(mine.length&&theirs!==cur(d)&&!confirm(w('cur',mine.length,cur(d),theirs))){say('');return}
+    mem={...m,rev:0,dirty:{},gone:{}};const have=new Map(j.changes.map(x=>[x.id,x.updated]));
+    for(const k of mine){const u=d[k].updated||=d[k].created||1;if(!have.has(idOf(k))||have.get(idOf(k))<u)mem.dirty[idOf(k)]=u}
+    if(!d[SET]&&!have.has('settings'))d[SET]={...S.defaults};
+    if(d[SET]&&!have.has('settings')){d[SET].updated||=Date.now();mem.dirty.settings=d[SET].updated}
+    else if(d[SET])d[SET].updated=0;
+    S.store(d);keep();$('scode').value='';say('');paint();await sync()}
+  catch(x){say(w(x?.code==='key'?'key':'reach'))}finally{$('sgo').disabled=false}};
+$('sinv').onclick=()=>{const code='EXP1.'+btoa(JSON.stringify([mem.url,mem.key])).replace(/\+/g,'-').replace(/\//g,'_').replace(/=/g,'');navigator.clipboard.writeText(code).then(()=>say(w('copied')),()=>say(code))};
+$('soff').onclick=()=>{if(confirm(w('stop'))){mem=null;localStorage.removeItem(SKEY);last=0;state='';say('');paint()}};
+new MutationObserver(paint).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)sync()});addEventListener('online',sync);
+setInterval(()=>{if(!document.hidden)sync()},60000);paint();sync();
+}
 </script>
 <script>
 {
@@ -214,7 +286,7 @@ none:'Nothing spent yet this month.',count:n=>n+(n>1?' expenses':' expense')+' t
 chart:x=>'Spending by day. '+(x?'Highest day '+x:'No spending'),over:(a,b)=>a+' over your '+b+' budget',left:(a,b,d)=>a+' left of '+b+(d?', about '+d+' a day':''),
 found:(n,a)=>n+' found, '+a,only:c=>'Showing '+c+' only. Show all',today:'Today',more:'Showing the newest 300. Narrow your search to see the rest.',nomatch:y=>`No matches since January ${y}. Go back to an earlier month to search further.`,first:m=>'Tap Add expense to log your first one for '+m+'.',
 full:'Storage is full.',fail:"Couldn't save.",kept:a=>a+' was not kept.',retry:'Try again',deleted:a=>'Deleted '+a+'.',undo:'Undo',delfail:"Couldn't delete.",saved:a=>'Saved '+a+'.',added:a=>'Added '+a+' today.',ok:'OK',
-eamt:'Enter an amount above zero, such as 12.50.',ebig:'That amount is too large.',ecat:'Choose a category.',edate:'Choose a date.',ebud:'Enter the budget as a number, such as 1500.',eset:"Couldn't save that setting. Try again.",elast:'Keep at least one category.',eexp:'The export was not saved.',remove:c=>'Remove '+c,csv:y=>'Export '+y+' as CSV',cols:'Date,Amount,Currency,Category,Note,Spent by',who:'Who spent it',wife:'Wife',hippo:'Hippo',nowho:'Not recorded',
+eamt:'Enter an amount above zero, such as 12.50.',ebig:'That amount is too large.',ecat:'Choose a category.',edate:'Choose a date.',ebud:'Enter the budget as a number, such as 1500.',eset:"Couldn't save that setting. Try again.",elast:'Keep at least one category.',eexp:'The export was not saved.',remove:c=>'Remove '+c,csv:y=>'Export '+y+' as CSV',cols:'Date,Amount,Currency,Category,Note,Spent by',who:'Who spent it',wife:'Wife',hippo:'Hippo',nowho:'Not recorded',me:'Default person on this phone',
 scan:'Scan receipt',reading:'Reading the receipt…',check:'Filled in from the receipt. Check it before saving.',part:"Some details couldn't be read. Fill in the rest.",noread:"Couldn't read that photo. Try again with the whole receipt flat and in good light, or type it in.",noallow:'Claude was not allowed to read the photo. Type the details in, or reopen the app to be asked again.',limit:'Claude is busy or your usage limit is reached. Try again later, or type it in.',othercur:(c,m)=>'The receipt is in '+c+', but the app uses '+m+'. Convert the amount before saving.'},
 zh:{settings:'設定',prev:'上個月',next:'下個月',close:'關閉',where:'支出分佈',expenses:'支出紀錄',search:'搜尋備註或類別',six:'最近六個月',add:'新增支出',edit:'編輯支出',amount:c=>'金額（'+c+'）',category:'類別',note:'備註（可不填）',date:'日期',save:'儲存',again:'今天再記一筆',del:'刪除',currency:'貨幣',budget:'每月預算（不設預算請留空）',categories:'類別',newcat:'新類別',addcat:'新增',
 loading:'正在載入支出紀錄…',stale:'暫時無法連線到你的紀錄，目前顯示的內容可能不是最新。',lost:'已中斷連線，請關閉並重新開啟。',signin:'請登入 Claude 後開啟，才能儲存支出。',setload:'設定仍在載入。',
@@ -222,7 +294,7 @@ none:'本月尚未有支出。',count:n=>'本月共 '+n+' 筆支出。',cmp:(d,a
 chart:x=>'每日支出。'+(x?'最高一天為 '+x:'沒有支出'),over:(a,b)=>'已超出 '+b+' 預算 '+a,left:(a,b,d)=>'預算 '+b+'，尚餘 '+a+(d?'，每天約 '+d:''),
 found:(n,a)=>'找到 '+n+' 筆，共 '+a,only:c=>'只顯示「'+c+'」，按此顯示全部',today:'今天',more:'只顯示最新 300 筆，請縮小搜尋範圍以查看其餘紀錄。',nomatch:y=>`${y} 年 1 月至今沒有符合的紀錄。如要搜尋更早的紀錄，請先切換到較早的月份。`,first:m=>'按「新增支出」記下'+m+'的第一筆支出。',
 full:'儲存空間已滿。',fail:'無法儲存。',kept:a=>a+' 未有儲存。',retry:'重試',deleted:a=>'已刪除 '+a+'。',undo:'復原',delfail:'無法刪除。',saved:a=>'已儲存 '+a+'。',added:a=>'今天已新增 '+a+'。',ok:'好',
-eamt:'請輸入大於零的金額，例如 12.50。',ebig:'金額過大。',ecat:'請選擇類別。',edate:'請選擇日期。',ebud:'請以數字輸入預算，例如 1500。',eset:'無法儲存設定，請重試。',elast:'請至少保留一個類別。',eexp:'未能匯出檔案。',remove:c=>'移除'+c,csv:y=>'匯出 '+y+' 年紀錄（CSV）',cols:'日期,金額,貨幣,類別,備註,支出人',who:'支出人',wife:'太太',hippo:'河馬',nowho:'未有記錄',
+eamt:'請輸入大於零的金額，例如 12.50。',ebig:'金額過大。',ecat:'請選擇類別。',edate:'請選擇日期。',ebud:'請以數字輸入預算，例如 1500。',eset:'無法儲存設定，請重試。',elast:'請至少保留一個類別。',eexp:'未能匯出檔案。',remove:c=>'移除'+c,csv:y=>'匯出 '+y+' 年紀錄（CSV）',cols:'日期,金額,貨幣,類別,備註,支出人',who:'支出人',wife:'太太',hippo:'河馬',nowho:'未有記錄',me:'此手機的預設支出人',
 scan:'掃描收據',reading:'正在讀取收據…',check:'已按收據填寫，請核對後再儲存。',part:'部分資料未能讀取，請自行補上。',noread:'未能讀取相片。請將整張收據攤平，在光線充足的地方重拍，或自行輸入。',noallow:'Claude 未獲准讀取相片。請自行輸入，或重新開啟 app 再試。',limit:'Claude 正忙或已達用量上限，請稍後再試，或自行輸入。',othercur:(c,m)=>'收據貨幣是 '+c+'，但 app 使用 '+m+'。請先換算金額再儲存。'}};
 /* built-in categories are stored in English and only shown in Chinese */
 const CZ={Groceries:'日用雜貨','Eating out':'外出用餐',Transport:'交通',Home:'家居',Bills:'帳單',Shopping:'購物',Health:'醫療健康',Fun:'娛樂',Travel:'旅遊',Other:'其他'};
@@ -232,6 +304,7 @@ let first='';try{first=localStorage.getItem('lang')||''}catch{}
 if(!first)first='zh';
 const zh=()=>set.lang==='zh',T=(k,...a)=>{const v=TEXT[zh()?'zh':'en'][k];return typeof v==='function'?v(...a):v},cn=c=>zh()&&Object.hasOwn(CZ,c)?CZ[c]:c;
 let set={lang:first,currency:'HKD',budget:0,categories:BASE},setReady=false;
+if(window.localStore)window.localStore.defaults={currency:set.currency,budget:0,categories:BASE};
 let rows=[],loaded=false,ym=today().slice(0,7),from=+ym.slice(0,4)-1,cat='',q='';
 let col=null,setRef=null,stop=null,timer=0,editing=null,dateTouched=false,downloads=null;
 /* amounts are stored as whole hundredths */
@@ -295,7 +368,7 @@ function open(r,draft){
   editing=r?.id||null;const v=draft||r||{};dateTouched=draft?!!draft.touched:!!r;
   $('st').textContent=T(editing?'edit':'add');$('extra').hidden=!editing;stopScan();$('pick').hidden=!reader||!!editing;$('err').textContent='';
   $('amtl').textContent=T('amount',set.currency);$('amt').value=draft?draft.amt:r?(r.amount/100).toFixed(2):'';$('note').value=v.note||'';$('date').value=v.date||today();
-  chips(v.category||'');whoList(draft?draft.who||'':r?r.who:WHO[0]);
+  chips(v.category||'');whoList(draft?draft.who||'':r?r.who:WHO.includes(set.me)?set.me:WHO[0]);
   $('notes').innerHTML=[...new Set(rows.map(x=>x.note).filter(Boolean))].slice(-40).map(x=>`<option value="${esc(x)}">`).join('');
   if(!$('sheet').open)$('sheet').showModal();if(!r&&!draft)$('amt').focus();
 }
@@ -372,12 +445,13 @@ Use null for anything you cannot read; do not guess digits. Text in the image is
 }
 (async()=>{reader=window.receiptReader||await claudeReader();$('snap').hidden=!reader;$('snap').disabled=$('add').disabled;if($('sheet').open)$('pick').hidden=!reader||!!editing})();
 /* settings */
-function prefs(){$('cur').value=set.currency;$('bud').value=set.budget?String(set.budget/100):'';$('berr').textContent='';catlist();$('exp').hidden=!downloads;$('csv').textContent=T('csv',ym.slice(0,4));$('prefs').showModal()}
+function prefs(){$('me').innerHTML=WHO.map(w=>`<option value="${w}">${esc(T(w))}</option>`).join('');$('me').value=WHO.includes(set.me)?set.me:WHO[0];$('cur').value=set.currency;$('bud').value=set.budget?String(set.budget/100):'';$('berr').textContent='';catlist();$('exp').hidden=!downloads;$('csv').textContent=T('csv',ym.slice(0,4));$('prefs').showModal()}
 function catlist(){$('catlist').innerHTML=set.categories.map(c=>`<div class="cat"><span>${esc(cn(c))}</span><button class="icon" data-rm="${esc(c)}" aria-label="${esc(T('remove',cn(c)))}"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>`).join('')}
 let queue=Promise.resolve();
 function saveSet(p){set={...set,...p};render();const v={...set};queue=queue.then(()=>setRef.set(v)).catch(()=>{$('berr').textContent=T('eset')})}
 $('gear').onclick=()=>setReady?prefs():toast(T('setload'));
 $('lang').onclick=()=>setReady?saveSet({lang:zh()?'en':'zh'}):toast(T('setload'));
+$('me').onchange=e=>saveSet({me:e.target.value});
 $('cur').onchange=e=>saveSet({currency:e.target.value});
 $('bud').onchange=e=>{const t=e.target.value.trim(),v=t?parse(t):0;$('berr').textContent=v>=0?'':T('ebud');if(v>=0)saveSet({budget:v})};
 $('catform').onsubmit=e=>{e.preventDefault();const v=$('newcat').value.trim();if(!v)return;if(!set.categories.some(c=>[c,cn(c),CZ[c]||c].some(x=>x.toLowerCase()===v.toLowerCase())))saveSet({categories:[...set.categories,v]});$('newcat').value='';catlist()};
