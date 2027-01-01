@@ -5,8 +5,12 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;600;800&display=swap">
 <style>
-/* hydrangea: lilac ground, periwinkle, sky blue and pink petals */
-:root{--bg:#e7ddf8;--card:#f7f2fe;--ink:#2d2150;--soft:#5c4d82;--line:#c6b6e8;--teal:#4459bb;--on:#fff;--red:#b0306f}
+/* hydrangea: lilac ground washed with blue, pink, violet and pale green petals */
+:root{--bg:#e7ddf8;--card:#f7f2fe;--ink:#2d2150;--soft:#5c4d82;--line:#c6b6e8;--teal:#4459bb;--on:#fff;--red:#9c2160}
+:root{--petals:radial-gradient(circle at 0 0,#bcd6fb,#bcd6fb00 55%),radial-gradient(circle at 100% 12%,#fbc8e2,#fbc8e200 52%),radial-gradient(circle at 0 58%,#f6cfe9,#f6cfe900 48%),radial-gradient(circle at 100% 66%,#c3cffb,#c3cffb00 55%),radial-gradient(circle at 30% 100%,#cdeee2,#cdeee200 45%)}
+html{background:var(--bg)}
+/* a fixed layer, because iPhones do not hold background-attachment:fixed still */
+body::before{content:"";position:fixed;inset:0;z-index:-1;background:var(--petals);pointer-events:none}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 body{color-scheme:light;margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 "Libre Franklin",-apple-system,"PingFang TC","PingFang HK","Noto Sans TC","Microsoft JhengHei",sans-serif;overflow-x:clip;font-variant-numeric:tabular-nums}
@@ -61,6 +65,7 @@ fieldset{border:0;padding:0;margin:14px 0 0}legend{font-size:14px;font-weight:60
 .add{display:flex;gap:8px;margin-top:10px}.add button{white-space:nowrap;flex:none;padding:0 18px;border:1px solid var(--line);border-radius:6px;font-weight:600}
 #toast{position:fixed;z-index:9;left:18px;right:18px;bottom:calc(92px + env(safe-area-inset-bottom,0px));max-width:604px;margin:auto;background:var(--ink);color:var(--bg);border-radius:8px;padding:4px 6px 4px 16px;display:flex;align-items:center;justify-content:space-between;min-height:52px}
 #toast button{font-weight:800;text-decoration:underline;padding:0 12px}
+body{background:none}dialog{background:var(--petals),var(--bg)}
 </style></head><body>
 <header>
 <button class="icon" id="prev" data-a="prev"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
