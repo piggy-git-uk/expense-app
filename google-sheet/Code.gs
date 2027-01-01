@@ -49,7 +49,7 @@ function doPost(e) {
 }
 
 function cells(r) {
-  const d = r.d, who = { wife: 'Wife', hippo: 'Hippo', family: 'Family', honey: 'Honey' };
+  const d = r.d, who = { wife: 'Wife', hippo: 'Hippo', family: 'Family', honey: 'Lovely Creamy' };
   if (d.id === 'settings') return ['(settings)', '', text(d.currency), '', '', '', '', r.rev, JSON.stringify(d)];
   if (d.deleted) return ['', '', '', '', '', '', 'yes', r.rev, JSON.stringify(d)];
   return [text(d.date), Number(d.amount) / 100, text(d.currency), who[d.forWho] || '', text(d.note), who[d.who] || '', '', r.rev, JSON.stringify(d)];
