@@ -22,7 +22,7 @@ document.getElementById('backup').onclick=()=>{const d=new Date();save({filename
 document.getElementById('restore').onclick=()=>document.getElementById('file').click();
 document.getElementById('file').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
   try{const b=JSON.parse(await f.text()),ok={};if(b.app!=='expenses')throw 0;
-    for(const[k,v]of Object.entries(b.data)){if(k==='data/users/me/settings'&&Array.isArray(v.categories)&&v.categories.length)ok[k]=v;else if(k.startsWith('data/users/me/lists/expenses/')&&Number.isFinite(v.amount)&&/^\d{4}-\d\d-\d\d$/.test(v.date))ok[k]=v}
+    for(const[k,v]of Object.entries(b.data)){if(k==='data/users/me/settings'&&/^[A-Z]{3}$/.test(v.currency))ok[k]=v;else if(k.startsWith('data/users/me/lists/expenses/')&&Number.isFinite(v.amount)&&/^\d{4}-\d\d-\d\d$/.test(v.date))ok[k]=v}
     const n=Object.keys(ok).filter(k=>k.includes('/expenses/')).length;
     if(confirm(`還原 ${n} 筆紀錄？現有紀錄會保留。\nRestore ${n} expenses? Existing ones are kept.`)){const d=load();for(const[k,v]of Object.entries(ok))if(!(k in d)){const x=d[k]={...v,updated:Date.now()};store(d);localStore.changed(k,null,x)}}
   }catch{alert('無法讀取此備份檔。\nThis backup file could not be read.')}};

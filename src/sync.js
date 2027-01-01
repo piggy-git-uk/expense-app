@@ -9,8 +9,8 @@ let mem=null;try{mem=JSON.parse(localStorage.getItem(SKEY))}catch{}
 const keep=()=>localStorage.setItem(SKEY,JSON.stringify(mem));
 let state='',last=0,busy=false,again=false,timer=0;
 const pathOf=id=>id==='settings'?SET:P+id,idOf=k=>k===SET?'settings':k.startsWith(P)?k.slice(P.length):null;
-const shared=({currency,budget,categories,cats,labels})=>({currency,budget,categories,cats,labels});
-const good=d=>d.id==='settings'?/^[A-Z]{3}$/.test(d.currency)&&Array.isArray(d.categories)&&d.categories.length&&d.categories.every(c=>typeof c==='string')&&d.budget>=0:Number.isFinite(d.amount)&&d.amount>0&&/^\d{4}-\d\d-\d\d$/.test(d.date);
+const shared=({currency,budget})=>({currency,budget});
+const good=d=>d.id==='settings'?/^[A-Z]{3}$/.test(d.currency)&&d.budget>=0:Number.isFinite(d.amount)&&d.amount>0&&/^\d{4}-\d\d-\d\d$/.test(d.date);
 /* local.js calls this for every change made on this phone */
 S.changed=(k,before,after)=>{const id=idOf(k);if(!id)return;
   if(id==='settings'&&before&&JSON.stringify(shared(before))===JSON.stringify(shared(after)))return;
