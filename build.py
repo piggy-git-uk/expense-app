@@ -6,7 +6,7 @@ def r(a,b):
     assert s.count(a)==1,a; s=s.replace(a,b)
 s=re.sub(r'<meta name="claude:search".*?>\n','',s);s=re.sub(r'<link rel="stylesheet" href="https://fonts.*?>\n','',s)
 r('<title>Expense tracker</title>','''<title>支出紀錄</title>
-<meta name="robots" content="noindex"><meta name="theme-color" content="#4b2486">
+<meta name="robots" content="noindex"><meta name="theme-color" content="#e7ddf8">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="支出紀錄">
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon.png"><link rel="apple-touch-icon" href="icon.png">''')
 r("first=/^zh/i.test(navigator.language)?'zh':'en'","first='zh'")

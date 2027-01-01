@@ -1,15 +1,16 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <title>支出紀錄</title>
-<meta name="robots" content="noindex"><meta name="theme-color" content="#4b2486">
+<meta name="robots" content="noindex"><meta name="theme-color" content="#e7ddf8">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="支出紀錄">
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon.png"><link rel="apple-touch-icon" href="icon.png">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
-:root{--bg:#4b2486;--card:#5d349c;--ink:#fff;--soft:#dccbf5;--line:#7a55b5;--teal:#8df0cf;--on:#1f0d3d;--red:#ffb59e}
+/* hydrangea: lilac ground, periwinkle, sky blue and pink petals */
+:root{--bg:#e7ddf8;--card:#f7f2fe;--ink:#2d2150;--soft:#5c4d82;--line:#c6b6e8;--teal:#4459bb;--on:#fff;--red:#b0306f}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
-body{color-scheme:dark;margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 "Libre Franklin",-apple-system,"PingFang TC","PingFang HK","Noto Sans TC","Microsoft JhengHei",sans-serif;overflow-x:clip;font-variant-numeric:tabular-nums}
+body{color-scheme:light;margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 "Libre Franklin",-apple-system,"PingFang TC","PingFang HK","Noto Sans TC","Microsoft JhengHei",sans-serif;overflow-x:clip;font-variant-numeric:tabular-nums}
 main,header{max-width:640px;margin:auto;padding-inline:18px}
 main{padding-bottom:calc(120px + env(safe-area-inset-bottom,0px))}
 button,input,select{font:inherit;color:inherit}
@@ -31,7 +32,8 @@ p{margin:0}.soft{color:var(--soft)}
 #budget{margin-top:16px}
 h2{font-size:21px;line-height:1.15;font-weight:800;margin:34px 0 8px}
 .row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;width:100%;padding:9px 0;text-align:left;border-bottom:1px solid var(--line);align-items:baseline}
-.row b{font-weight:600;overflow-wrap:anywhere}.row small{font-size:14px;color:var(--soft);grid-column:1;overflow-wrap:anywhere}
+.row b{font-weight:600;overflow-wrap:anywhere}[data-for=family] .track i{background:#7f63c9}[data-for=hippo] .track i{background:#4b8fd6}[data-for=honey] .track i{background:#d863a0}
+.row small{font-size:14px;color:var(--soft);grid-column:1;overflow-wrap:anywhere}
 .row .track{grid-column:1/-1;margin:3px 0 0;background:none}
 .row[aria-pressed=true]{background:var(--card);box-shadow:0 0 0 8px var(--card)}
 h3{display:flex;justify-content:space-between;font-size:14px;font-weight:600;color:var(--soft);margin:20px 0 0;padding-bottom:4px;border-bottom:2px solid var(--ink)}
@@ -46,7 +48,7 @@ h3{display:flex;justify-content:space-between;font-size:14px;font-weight:600;col
 #pick{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;margin-top:10px;border:1px solid var(--line);border-radius:8px;font-weight:600}
 #read{margin-top:10px;padding:10px 12px;background:var(--card);border-radius:6px}
 dialog{border:0;padding:0 18px calc(20px + env(safe-area-inset-bottom,0px));background:var(--bg);color:var(--ink);width:100%;max-width:640px;max-height:94dvh;margin:auto auto 0;border-radius:16px 16px 0 0;overflow-y:auto;overscroll-behavior:contain}
-dialog::backdrop{background:#0009}
+dialog::backdrop{background:#2d215099}
 dialog .top{display:flex;align-items:center;justify-content:space-between;padding-top:8px}dialog .top h2{margin:0}
 label{display:block;font-size:14px;font-weight:600;margin:14px 0 5px}
 #amt{font-size:40px;font-weight:800;min-height:70px;text-align:center}
